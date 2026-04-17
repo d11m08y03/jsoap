@@ -1,0 +1,95 @@
+{{define "home-section"}}
+<div class="p-6 space-y-6">
+    <!-- Hero -->
+    <div class="max-w-3xl">
+        <h1 class="text-2xl font-bold text-white mb-1 tracking-wide">JSOAP</h1>
+        <p class="text-ide-muted text-xs">How much does your serialization format cost when you're tracking asteroids?</p>
+    </div>
+
+    <!-- About -->
+    <div class="bg-ide-sidebar border border-ide-border rounded-lg p-5 max-w-3xl">
+        <p class="text-xs text-ide-text leading-relaxed">This application demonstrates the practical differences between <strong class="text-soap">SOAP/XML</strong> and <strong class="text-rest">REST/JSON</strong> web services using real NASA asteroid data. The Near Earth Objects API returns large, deeply nested payloads &mdash; estimated diameters in four unit systems, close-approach velocities, miss distances, orbital parameters &mdash; making it ideal for exposing the overhead of XML's verbose envelope structure compared to JSON's compact format.</p>
+    </div>
+
+    <!-- Feature cards -->
+    <div class="grid grid-cols-2 gap-5">
+        <button @click="switchTab('soap')" class="text-left bg-ide-sidebar border border-ide-border rounded-lg p-5 hover:border-soap/50 transition group">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-soap text-[10px]">&#9670;</span>
+                <h2 class="text-sm font-semibold text-soap">SOAP Web Services</h2>
+            </div>
+            <ul class="text-xs text-ide-muted space-y-1.5 leading-relaxed">
+                <li><span class="text-ide-text">External consumption</span> &mdash; NumberConversion SOAP service from dataaccess.com converts numbers to English words</li>
+                <li><span class="text-ide-text">Own SOAP service</span> &mdash; custom endpoint at <code class="text-soap">/soap/neo</code> serving asteroid data as XML with full WSDL</li>
+                <li><span class="text-ide-text">SOAP client</span> &mdash; our benchmark consumes our own SOAP service to measure XML serialization overhead</li>
+            </ul>
+        </button>
+
+        <button @click="switchTab('rest')" class="text-left bg-ide-sidebar border border-ide-border rounded-lg p-5 hover:border-rest/50 transition group">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-rest text-[10px]">&#9670;</span>
+                <h2 class="text-sm font-semibold text-rest">REST Web Services</h2>
+            </div>
+            <ul class="text-xs text-ide-muted space-y-1.5 leading-relaxed">
+                <li><span class="text-ide-text">External consumption</span> &mdash; NASA NEO API returns asteroid close-approach data as JSON</li>
+                <li><span class="text-ide-text">Own REST service</span> &mdash; custom endpoint at <code class="text-rest">/api/neo</code> serving the same data as compact JSON</li>
+                <li><span class="text-ide-text">REST client</span> &mdash; our benchmark consumes our own REST service for comparison</li>
+            </ul>
+        </button>
+
+        <button @click="switchTab('bench')" class="text-left bg-ide-sidebar border border-ide-border rounded-lg p-5 hover:border-emerald-500/50 transition group col-span-2">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-emerald-400 text-[10px]">&#9670;</span>
+                <h2 class="text-sm font-semibold text-emerald-400">Performance Benchmark</h2>
+            </div>
+            <p class="text-xs text-ide-muted leading-relaxed">Fire the same asteroid query through both SOAP/XML and REST/JSON endpoints side by side. Measures response time and payload size across N runs with charts visualizing the difference. With real NASA data, XML payloads are typically 10-15% larger due to closing tags, namespaces, and the SOAP envelope.</p>
+        </button>
+    </div>
+
+    <!-- Tech stack -->
+    <div class="grid grid-cols-3 gap-5">
+        <div class="bg-ide-sidebar border border-ide-border rounded-lg p-4">
+            <h3 class="text-xs font-semibold text-white mb-2 uppercase tracking-wide">Backend</h3>
+            <ul class="text-[11px] text-ide-muted space-y-1">
+                <li><span class="text-ide-text">Go</span> &mdash; HTTP server, routing</li>
+                <li><span class="text-ide-text">encoding/xml</span> &mdash; SOAP marshaling</li>
+                <li><span class="text-ide-text">encoding/json</span> &mdash; REST encoding</li>
+                <li><span class="text-ide-text">html/template</span> &mdash; server-side rendering</li>
+            </ul>
+        </div>
+        <div class="bg-ide-sidebar border border-ide-border rounded-lg p-4">
+            <h3 class="text-xs font-semibold text-white mb-2 uppercase tracking-wide">Frontend</h3>
+            <ul class="text-[11px] text-ide-muted space-y-1">
+                <li><span class="text-ide-text">HTMX</span> &mdash; SOAP/REST form interactions</li>
+                <li><span class="text-ide-text">Alpine.js</span> &mdash; SPA tab state</li>
+                <li><span class="text-ide-text">Tailwind CSS</span> &mdash; styling</li>
+                <li><span class="text-ide-text">Prism.js</span> &mdash; syntax highlighting</li>
+            </ul>
+        </div>
+        <div class="bg-ide-sidebar border border-ide-border rounded-lg p-4">
+            <h3 class="text-xs font-semibold text-white mb-2 uppercase tracking-wide">Data Formats</h3>
+            <ul class="text-[11px] text-ide-muted space-y-1">
+                <li><span class="text-soap">XML</span> &mdash; SOAP envelopes, WSDL, responses</li>
+                <li><span class="text-rest">JSON</span> &mdash; REST responses, benchmarks</li>
+                <li><span class="text-ide-text">WSDL</span> &mdash; SOAP service contract</li>
+                <li><span class="text-ide-text">HTML</span> &mdash; template fragments via HTMX</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Architecture -->
+    <div class="bg-ide-sidebar border border-ide-border rounded-lg p-5 max-w-3xl">
+        <h3 class="text-xs font-semibold text-white mb-3 uppercase tracking-wide">Architecture</h3>
+        <pre class="language-json"><code>{
+  "data_source": "NASA NEO API (api.nasa.gov)",
+  "pipeline": "Fetch -> Cache -> Serve via both formats",
+  "endpoints": {
+    "REST":  "GET  /api/neo  -> JSON response",
+    "SOAP":  "POST /soap/neo -> XML SOAP envelope",
+    "WSDL":  "GET  /soap/neo -> service contract"
+  },
+  "benchmark": "Same data, same server, different serialization"
+}</code></pre>
+    </div>
+</div>
+{{end}}

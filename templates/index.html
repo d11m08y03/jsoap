@@ -1,0 +1,365 @@
+{{define "index"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSOAP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ide: {
+                            bg: '#1e1e1e',
+                            sidebar: '#252526',
+                            active: '#37373d',
+                            border: '#3c3c3c',
+                            hover: '#2a2d2e',
+                            tab: '#2d2d2d',
+                            tabActive: '#1e1e1e',
+                            status: '#007acc',
+                            text: '#cccccc',
+                            muted: '#858585',
+                            accent: '#007acc',
+                        },
+                        soap: '#d19a66',
+                        rest: '#61afef',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] { display: none !important; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #424242; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        ::selection { background: #264f78; }
+        .htmx-indicator { display: none; }
+        .htmx-request .htmx-indicator { display: inline; }
+        .htmx-request.htmx-indicator { display: inline; }
+        /* Override Prism background to match IDE */
+        code[class*="language-"], pre[class*="language-"] {
+            background: #1e1e1e !important;
+            font-family: 'JetBrains Mono', monospace !important;
+            font-size: 11px !important;
+            line-height: 1.6 !important;
+            border-radius: 6px;
+        }
+        pre[class*="language-"] { border: 1px solid #3c3c3c; padding: 1rem !important; margin: 0 !important; }
+    </style>
+</head>
+<body class="bg-ide-bg text-ide-text font-sans h-screen flex flex-col overflow-hidden text-sm" x-cloak x-data="jsoap()">
+
+    <!-- Main Layout -->
+    <div class="flex flex-1 overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside class="w-56 bg-ide-sidebar border-r border-ide-border flex flex-col shrink-0">
+            <div class="px-4 pt-3 pb-1 text-[10px] font-semibold tracking-[0.15em] text-ide-muted uppercase">Explorer</div>
+
+            <nav class="px-2 flex-1 overflow-y-auto">
+                <div class="mb-1">
+                    <button @click="switchTab('home')"
+                            class="w-full text-left px-3 py-[5px] text-[13px] rounded flex items-center gap-2 transition-colors"
+                            :class="active === 'home' ? 'bg-ide-accent/30 text-white' : 'text-ide-text hover:bg-ide-hover'">
+                        <span class="text-blue-400 text-[10px]">&#9670;</span>
+                        <span class="font-mono text-xs">README.md</span>
+                    </button>
+                </div>
+
+                <div class="mb-1">
+                    <div class="px-2 py-1 text-[10px] font-semibold tracking-[0.1em] text-ide-muted uppercase flex items-center gap-1 cursor-default">
+                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        Services
+                    </div>
+                    <button @click="switchTab('soap')"
+                            class="w-full text-left px-3 py-[5px] text-[13px] rounded flex items-center gap-2 transition-colors"
+                            :class="active === 'soap' ? 'bg-ide-accent/30 text-white' : 'text-ide-text hover:bg-ide-hover'">
+                        <span class="text-soap text-[10px]">&#9670;</span>
+                        <span class="font-mono text-xs">soap.xml</span>
+                    </button>
+                    <button @click="switchTab('rest')"
+                            class="w-full text-left px-3 py-[5px] text-[13px] rounded flex items-center gap-2 transition-colors"
+                            :class="active === 'rest' ? 'bg-ide-accent/30 text-white' : 'text-ide-text hover:bg-ide-hover'">
+                        <span class="text-rest text-[10px]">&#9670;</span>
+                        <span class="font-mono text-xs">rest.json</span>
+                    </button>
+                    <button @click="switchTab('bench')"
+                            class="w-full text-left px-3 py-[5px] text-[13px] rounded flex items-center gap-2 transition-colors"
+                            :class="active === 'bench' ? 'bg-ide-accent/30 text-white' : 'text-ide-text hover:bg-ide-hover'">
+                        <span class="text-emerald-400 text-[10px]">&#9670;</span>
+                        <span class="font-mono text-xs">bench.go</span>
+                    </button>
+                </div>
+
+                <div class="mb-1">
+                    <div class="px-2 py-1 text-[10px] font-semibold tracking-[0.1em] text-ide-muted uppercase flex items-center gap-1 cursor-default">
+                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        External
+                    </div>
+                    <a href="https://api.nasa.gov/" target="_blank"
+                       class="w-full text-left px-3 py-[5px] rounded flex items-center gap-2 text-ide-text hover:bg-ide-hover transition-colors">
+                        <span class="text-amber-500 text-[10px]">&#9671;</span>
+                        <span class="text-xs">NASA NEO API</span>
+                    </a>
+                    <a href="https://www.dataaccess.com/webservicesserver/NumberConversion.wso?WSDL" target="_blank"
+                       class="w-full text-left px-3 py-[5px] rounded flex items-center gap-2 text-ide-text hover:bg-ide-hover transition-colors">
+                        <span class="text-violet-400 text-[10px]">&#9671;</span>
+                        <span class="text-xs">NumberConversion</span>
+                    </a>
+                </div>
+
+                <div>
+                    <div class="px-2 py-1 text-[10px] font-semibold tracking-[0.1em] text-ide-muted uppercase flex items-center gap-1 cursor-default">
+                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        Endpoints
+                    </div>
+                    <button @click="openEndpoint('ep-rest', 'GET /api/neo', 'text-emerald-400')"
+                            class="w-full text-left px-3 py-[5px] rounded flex items-center gap-2 text-ide-text hover:bg-ide-hover transition-colors font-mono text-[11px]">
+                        <span class="text-emerald-400 text-[9px] font-sans font-bold">GET</span> /api/neo
+                    </button>
+                    <button @click="openEndpoint('ep-soap', 'POST /soap/neo', 'text-soap')"
+                            class="w-full text-left px-3 py-[5px] rounded flex items-center gap-2 text-ide-text hover:bg-ide-hover transition-colors font-mono text-[11px]">
+                        <span class="text-soap text-[9px] font-sans font-bold">POST</span> /soap/neo
+                    </button>
+                    <button @click="openEndpoint('ep-wsdl', 'WSDL /soap/neo', 'text-blue-400')"
+                            class="w-full text-left px-3 py-[5px] rounded flex items-center gap-2 text-ide-text hover:bg-ide-hover transition-colors font-mono text-[11px]">
+                        <span class="text-blue-400 text-[9px] font-sans font-bold">WSDL</span> /soap/neo
+                    </button>
+                </div>
+            </nav>
+
+            <div class="px-4 py-2 border-t border-ide-border">
+                <p class="text-[10px] text-ide-muted leading-relaxed">NASA Near Earth Object data served through SOAP/XML and REST/JSON endpoints.</p>
+            </div>
+        </aside>
+
+        <!-- Editor Area -->
+        <div class="flex-1 flex flex-col overflow-hidden min-w-0">
+
+            <!-- Tab Bar -->
+            <div class="bg-ide-tab flex shrink-0 h-[35px] overflow-x-auto">
+                <template x-for="tab in tabs" :key="tab.id">
+                    <button @click="switchTab(tab.id)"
+                            class="group px-4 h-full text-[13px] flex items-center gap-2 border-r border-ide-border transition-colors relative whitespace-nowrap shrink-0"
+                            :class="active === tab.id ? 'bg-ide-tabActive text-white' : 'bg-ide-tab text-ide-muted hover:bg-ide-hover'">
+                        <span class="text-[10px]" :class="tab.color">&#9670;</span>
+                        <span x-text="tab.name" class="text-xs"></span>
+                        <span x-show="!tab.fixed" @click.stop="closeTab(tab.id)"
+                              class="ml-1 opacity-0 group-hover:opacity-100 hover:text-white text-ide-muted text-[10px] leading-none">&times;</span>
+                        <div x-show="active === tab.id" class="absolute top-0 left-0 right-0 h-[2px] bg-ide-accent"></div>
+                    </button>
+                </template>
+                <div class="flex-1 bg-ide-tab border-b border-ide-border"></div>
+            </div>
+
+            <!-- Editor Content -->
+            <div class="flex-1 overflow-y-auto">
+                <div x-show="active === 'home'" x-cloak>{{template "home-section" .}}</div>
+                <div x-show="active === 'soap'" x-cloak>{{template "soap-section" .}}</div>
+                <div x-show="active === 'rest'" x-cloak>{{template "rest-section" .}}</div>
+                <div x-show="active === 'bench'" x-cloak>{{template "bench-section" .}}</div>
+
+                <!-- Endpoint Viewer (dynamic tabs) -->
+                <div x-show="active.startsWith('ep-')" x-cloak class="p-6">
+                    <template x-if="epLoading">
+                        <div class="flex items-center gap-2 text-ide-muted text-xs font-mono animate-pulse">
+                            <svg class="animate-spin w-4 h-4 text-ide-accent" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                            Fetching endpoint...
+                        </div>
+                    </template>
+                    <template x-if="!epLoading && epData[active]">
+                        <div class="space-y-5">
+                            <!-- Header -->
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono" :class="epData[active].method === 'GET' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-soap/20 text-soap'" x-text="epData[active].method"></span>
+                                    <code class="font-mono text-sm text-white" x-text="epData[active].url"></code>
+                                </div>
+                                <p class="text-xs text-ide-muted leading-relaxed" x-text="epData[active].description"></p>
+                                <div class="flex gap-4 mt-2 text-[11px] font-mono text-ide-muted">
+                                    <span>Status: <span class="text-emerald-400" x-text="epData[active].status"></span></span>
+                                    <span>Size: <span class="text-white" x-text="epData[active].size"></span></span>
+                                    <span>Time: <span class="text-white" x-text="epData[active].time"></span></span>
+                                    <span>Content-Type: <span class="text-white" x-text="epData[active].contentType"></span></span>
+                                </div>
+                            </div>
+
+                            <!-- Request / Response side by side -->
+                            <div class="grid gap-5" :class="epData[active].requestBody ? 'grid-cols-2' : 'grid-cols-1'">
+                                <div x-show="epData[active].requestBody">
+                                    <div class="text-[11px] font-semibold text-ide-muted uppercase tracking-wide mb-2">Request Body</div>
+                                    <div class="max-h-[600px] overflow-auto rounded-md">
+                                        <pre :class="'language-' + epData[active].requestLang"><code x-ref="epReq"></code></pre>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] font-semibold text-ide-muted uppercase tracking-wide mb-2">Response Body</div>
+                                    <div class="max-h-[600px] overflow-auto rounded-md">
+                                        <pre :class="'language-' + epData[active].responseLang"><code x-ref="epRes"></code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="bg-ide-status h-[22px] flex items-center justify-between px-3 text-white text-[11px] shrink-0 select-none">
+        <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1.5">
+                <span class="w-[7px] h-[7px] rounded-full bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.5)]"></span>
+                Ready
+            </span>
+            <span class="text-white/60">localhost:8080</span>
+        </div>
+        <div class="flex items-center gap-3 text-white/60">
+            <span>UTF-8</span>
+            <span>Go</span>
+        </div>
+    </div>
+
+    <script>
+        function jsoap() {
+            return {
+                active: 'home',
+                tabs: [
+                    { id: 'home', name: 'README.md', color: 'text-blue-400', fixed: true },
+                    { id: 'soap', name: 'soap.xml', color: 'text-soap', fixed: true },
+                    { id: 'rest', name: 'rest.json', color: 'text-rest', fixed: true },
+                    { id: 'bench', name: 'bench.go', color: 'text-emerald-400', fixed: true },
+                ],
+                epLoading: false,
+                epData: {},
+
+                switchTab(id) { this.active = id; },
+
+                closeTab(id) {
+                    const idx = this.tabs.findIndex(t => t.id === id);
+                    this.tabs = this.tabs.filter(t => t.id !== id);
+                    if (this.active === id) this.active = this.tabs[Math.max(0, idx - 1)]?.id || 'soap';
+                },
+
+                async openEndpoint(id, name, color) {
+                    if (!this.tabs.find(t => t.id === id)) {
+                        this.tabs.push({ id, name, color, fixed: false });
+                    }
+                    this.active = id;
+                    if (this.epData[id]) {
+                        this.$nextTick(() => this.highlightEndpoint());
+                        return;
+                    }
+                    this.epLoading = true;
+                    try {
+                        await this.fetchEndpoint(id);
+                    } finally {
+                        this.epLoading = false;
+                        this.$nextTick(() => this.highlightEndpoint());
+                    }
+                },
+
+                async fetchEndpoint(id) {
+                    const fmtB = (b) => b > 1048576 ? (b/1048576).toFixed(1)+' MB' : b > 1024 ? (b/1024).toFixed(1)+' KB' : b+' B';
+
+                    if (id === 'ep-rest') {
+                        const url = '/api/neo?start_date=2024-01-01&end_date=2024-01-07';
+                        const t0 = performance.now();
+                        const r = await fetch(url);
+                        const ms = (performance.now() - t0).toFixed(0);
+                        const text = await r.text();
+                        let body = text;
+                        try { body = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+                        this.epData[id] = {
+                            method: 'GET', url, status: r.status, time: ms + ' ms',
+                            size: fmtB(text.length), contentType: r.headers.get('content-type') || 'application/json',
+                            description: 'Our REST endpoint serving NASA NEO data as JSON. Wraps the NASA API with caching. No envelope, no schema — just compact JSON.',
+                            requestBody: '', requestLang: '', responseBody: body, responseLang: 'json',
+                        };
+                    } else if (id === 'ep-soap') {
+                        const reqXML = '<?xml version="1.0" encoding="UTF-8"?>\n<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"\n                  xmlns:neo="http://jsoap/neo">\n  <soapenv:Body>\n    <neo:GetNeoRequest>\n      <neo:start_date>2024-01-01</neo:start_date>\n      <neo:end_date>2024-01-07</neo:end_date>\n    </neo:GetNeoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>';
+                        const t0 = performance.now();
+                        const r = await fetch('/soap/neo', { method: 'POST', headers: { 'Content-Type': 'text/xml' }, body: reqXML });
+                        const ms = (performance.now() - t0).toFixed(0);
+                        const text = await r.text();
+                        let formatted = text;
+                        try { formatted = formatXML(text); } catch {}
+                        this.epData[id] = {
+                            method: 'POST', url: '/soap/neo', status: r.status, time: ms + ' ms',
+                            size: fmtB(text.length), contentType: r.headers.get('content-type') || 'text/xml',
+                            description: 'Our SOAP endpoint serving NASA NEO data as XML inside a SOAP envelope. Same data as REST but wrapped in XML with namespaces, closing tags, and SOAP overhead.',
+                            requestBody: reqXML, requestLang: 'xml', responseBody: formatted, responseLang: 'xml',
+                        };
+                    } else if (id === 'ep-wsdl') {
+                        const t0 = performance.now();
+                        const r = await fetch('/soap/neo');
+                        const ms = (performance.now() - t0).toFixed(0);
+                        const text = await r.text();
+                        let formatted = text;
+                        try { formatted = formatXML(text); } catch {}
+                        this.epData[id] = {
+                            method: 'GET', url: '/soap/neo', status: r.status, time: ms + ' ms',
+                            size: fmtB(text.length), contentType: r.headers.get('content-type') || 'text/xml',
+                            description: 'The WSDL (Web Services Description Language) document describing our SOAP service. This machine-readable contract defines operations, message formats, and bindings — clients can auto-generate code from it.',
+                            requestBody: '', requestLang: '', responseBody: formatted, responseLang: 'xml',
+                        };
+                    }
+                },
+
+                highlightEndpoint() {
+                    const data = this.epData[this.active];
+                    if (!data) return;
+                    if (this.$refs.epReq && data.requestBody) {
+                        this.$refs.epReq.textContent = data.requestBody;
+                        this.$refs.epReq.className = 'language-' + data.requestLang;
+                        Prism.highlightElement(this.$refs.epReq);
+                    }
+                    if (this.$refs.epRes) {
+                        this.$refs.epRes.textContent = data.responseBody;
+                        this.$refs.epRes.className = 'language-' + data.responseLang;
+                        Prism.highlightElement(this.$refs.epRes);
+                    }
+                },
+            };
+        }
+
+        // Minimal XML formatter (indent for readability)
+        function formatXML(xml) {
+            let formatted = '', indent = '';
+            const pad = '  ';
+            xml.replace(/>\s*</g, '><').split(/(<[^>]+>)/g).forEach(node => {
+                if (!node.trim()) return;
+                if (node.match(/^<\/\w/)) indent = indent.slice(pad.length);
+                formatted += indent + node + '\n';
+                if (node.match(/^<\w[^>]*[^/]>$/) && !node.match(/^<\?/)) indent += pad;
+            });
+            return formatted.trim();
+        }
+
+        // Trigger Prism on HTMX fragment swaps
+        document.addEventListener('htmx:afterSwap', (e) => {
+            Prism.highlightAllUnder(e.detail.target);
+        });
+    </script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
+{{end}}
